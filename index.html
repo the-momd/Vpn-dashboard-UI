@@ -1,0 +1,770 @@
+
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParsVPN - Animated Admin Dashboard</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'blob': 'blob 7s infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        blob: {
+                            '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                            '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+                            '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+                            '100%': { transform: 'translate(0px, 0px) scale(1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+
+        /* Animations */
+        @keyframes slideUpFade {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-enter {
+            animation: slideUpFade 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        .delay-100 { animation-delay: 100ms; }
+        .delay-200 { animation-delay: 200ms; }
+        .delay-300 { animation-delay: 300ms; }
+        .delay-400 { animation-delay: 400ms; }
+        .delay-500 { animation-delay: 500ms; }
+        .delay-600 { animation-delay: 600ms; }
+        .delay-700 { animation-delay: 700ms; }
+
+        .chart-bar {
+            transition: height 1s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s;
+        }
+
+        .progress-fill {
+            transition: width 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .dark .glass-effect {
+            background: rgba(31, 41, 55, 0.9);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 transition-colors duration-500 font-sans antialiased overflow-hidden selection:bg-indigo-500 selection:text-white">
+
+    <!-- Background Decoration -->
+    <div class="fixed inset-0 z-0 overflow-hidden pointer-events-none opacity-40 dark:opacity-20">
+        <div class="absolute top-0 left-1/4 w-96 h-96 bg-purple-300 dark:bg-purple-900 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob"></div>
+        <div class="absolute top-0 right-1/4 w-96 h-96 bg-indigo-300 dark:bg-indigo-900 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob" style="animation-delay: 2s;"></div>
+        <div class="absolute -bottom-8 left-1/3 w-96 h-96 bg-blue-300 dark:bg-blue-900 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob" style="animation-delay: 4s;"></div>
+    </div>
+
+    <div class="flex h-screen w-full relative z-10 overflow-hidden">
+        
+        <!-- Mobile Sidebar Overlay -->
+        <div id="sidebarOverlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity duration-300 opacity-0" onclick="toggleSidebar()"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-64 glass-effect border-r border-gray-200/50 dark:border-gray-700/50 transform -translate-x-full lg:translate-x-0 transition-all duration-300 ease-in-out flex flex-col shadow-2xl lg:shadow-none shrink-0">
+            <div class="flex items-center justify-between h-20 px-6 border-b border-gray-200/50 dark:border-gray-700/50 shrink-0">
+                <div class="flex items-center gap-3 text-indigo-600 dark:text-indigo-400 group cursor-pointer">
+                    <i data-lucide="shield" class="w-8 h-8 group-hover:scale-110 transition-transform duration-300"></i>
+                    <span class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-400 dark:to-purple-400">ParsVPN</span>
+                </div>
+                <button onclick="toggleSidebar()" class="lg:hidden text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto py-6 px-4 space-y-2">
+                <nav id="nav-menu" class="space-y-2">
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn group w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shadow-sm relative overflow-hidden">
+                        <div class="absolute inset-0 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 transform translate-x-full group-hover:translate-x-0 transition-transform duration-300"></div>
+                        <i data-lucide="layout-dashboard" class="w-5 h-5 relative z-10 group-hover:scale-110 transition-transform"></i> <span class="relative z-10">Dashboard</span>
+                    </button>
+                    <button onclick="switchTab('customers')" id="nav-customers" class="nav-btn group w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 hover:text-gray-900 dark:hover:text-white">
+                        <i data-lucide="users" class="w-5 h-5 group-hover:scale-110 transition-transform"></i> Customers
+                    </button>
+                    <button onclick="switchTab('servers')" id="nav-servers" class="nav-btn group w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 hover:text-gray-900 dark:hover:text-white">
+                        <i data-lucide="server-cog" class="w-5 h-5 group-hover:scale-110 transition-transform"></i> Servers
+                    </button>
+                    <button onclick="switchTab('referrals')" id="nav-referrals" class="nav-btn group w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 hover:text-gray-900 dark:hover:text-white">
+                        <i data-lucide="gift" class="w-5 h-5 group-hover:scale-110 transition-transform"></i> Referrals
+                    </button>
+                </nav>
+            </div>
+
+            <div class="p-4 border-t border-gray-200/50 dark:border-gray-700/50 shrink-0">
+                <button class="group w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 hover:text-gray-900 dark:hover:text-white">
+                    <i data-lucide="settings" class="w-5 h-5 group-hover:rotate-90 transition-transform duration-500"></i> Settings
+                </button>
+                <div class="mt-4 flex items-center px-3 py-3 bg-white/50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-700 hover:shadow-md transition-shadow cursor-pointer group">
+                    <div class="relative shrink-0">
+                        <img src="https://i.pravatar.cc/150?img=11" alt="Admin" class="w-10 h-10 rounded-full object-cover border-2 border-indigo-100 dark:border-indigo-900" />
+                        <div class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full animate-pulse-slow"></div>
+                    </div>
+                    <div class="ml-3 min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-gray-800 dark:text-white truncate">Admin User</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 truncate">Pro Member</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col h-screen min-w-0 overflow-hidden bg-white/30 dark:bg-gray-900/30 backdrop-blur-3xl">
+            <!-- Header -->
+            <header class="h-20 shrink-0 flex items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-gray-200/50 dark:border-gray-700/50 bg-white/50 dark:bg-gray-900/50 backdrop-blur-md">
+                <div class="flex items-center gap-4 min-w-0 flex-1">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors shrink-0">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                    <div class="min-w-0 truncate">
+                        <h1 id="page-title" class="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white transition-opacity duration-300 truncate">Dashboard Overview</h1>
+                        <p id="page-subtitle" class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5 transition-opacity duration-300 truncate hidden sm:block">Welcome back, here's what's happening today.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 sm:gap-5 shrink-0 ml-4">
+                    <div class="relative hidden md:block group">
+                        <i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-indigo-500 transition-colors"></i>
+                        <input type="text" placeholder="Search..." class="w-40 lg:w-64 pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 text-sm outline-none dark:text-white transition-all shadow-sm focus:shadow-md md:focus:w-56 lg:focus:w-72" />
+                    </div>
+                    
+                    <button class="relative p-2.5 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all hover:shadow-md shrink-0">
+                        <i data-lucide="bell" class="w-5 h-5 hover:animate-pulse"></i>
+                        <span class="absolute top-2 right-2.5 w-2.5 h-2.5 bg-red-500 border-2 border-white dark:border-gray-800 rounded-full"></span>
+                    </button>
+
+                    <button onclick="toggleTheme()" id="theme-toggle" class="p-2.5 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all hover:shadow-md hover:rotate-12 shrink-0">
+                        <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-yellow-400"></i>
+                        <i data-lucide="moon" class="w-5 h-5 block dark:hidden text-indigo-500"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dynamic Content Area -->
+            <div id="main-content" class="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8">
+                <!-- Content gets injected here by JS -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // --- State & Data ---
+        let currentTab = 'dashboard';
+        let isDark = true;
+        let sidebarOpen = false;
+
+        const customersData = [
+            { id: '#C-1012', name: 'John Doe', email: 'john@example.com', plan: 'Premium (3 Mo)', status: 'Active', used: 85, total: 100 },
+            { id: '#C-1013', name: 'Sarah Smith', email: 'sarah@example.com', plan: 'Basic (1 Mo)', status: 'Expired', used: 20, total: 20 },
+            { id: '#C-1014', name: 'Michael Chen', email: 'mike@example.com', plan: 'Unlimited', status: 'Active', used: 320, total: 500 },
+            { id: '#C-1015', name: 'Emma Wilson', email: 'emma@example.com', plan: 'Premium (6 Mo)', status: 'Active', used: 45, total: 100 },
+            { id: '#C-1016', name: 'Ali Reza', email: 'ali@example.com', plan: 'Basic (1 Mo)', status: 'Suspended', used: 5, total: 20 },
+        ];
+
+        const serversData = [
+            { id: 1, name: 'Germany - Frankfurt', ip: '142.250.185.11', load: 45, uptime: '99.9%', protocol: 'WireGuard', flag: '🇩🇪' },
+            { id: 2, name: 'USA - New York', ip: '104.21.54.12', load: 88, uptime: '99.5%', protocol: 'V2Ray', flag: '🇺🇸' },
+            { id: 3, name: 'Netherlands - AMS', ip: '45.12.33.201', load: 30, uptime: '100%', protocol: 'OpenVPN', flag: '🇳🇱' },
+            { id: 4, name: 'Singapore', ip: '188.42.11.9', load: 95, uptime: '98.2%', protocol: 'V2Ray', flag: '🇸🇬' },
+            { id: 5, name: 'UK - London', ip: '15.22.90.1', load: 60, uptime: '99.8%', protocol: 'WireGuard', flag: '🇬🇧' },
+            { id: 6, name: 'Turkey - Istanbul', ip: '92.11.45.66', load: 15, uptime: '100%', protocol: 'Cisco', flag: '🇹🇷' },
+        ];
+
+        const referralsData = [
+            { id: 1, name: 'David Miller', code: 'DAVE_99', invites: 45, reward: '250 GB', status: 'Paid' },
+            { id: 2, name: 'Elena Rostova', code: 'ELLY_V', invites: 32, reward: '150 GB', status: 'Pending' },
+            { id: 3, name: 'James Wilson', code: 'JW_2024', invites: 18, reward: '80 GB', status: 'Paid' },
+            { id: 4, name: 'Sophia Lee', code: 'SOPH_LEE', invites: 12, reward: '50 GB', status: 'Pending' },
+        ];
+
+        // --- Utility Functions ---
+        function animateCounter(id, start, end, duration, prefix='', suffix='') {
+            let obj = document.getElementById(id);
+            if(!obj) return;
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const easeOut = progress * (2 - progress); 
+                let current = Math.floor(easeOut * (end - start) + start);
+                
+                obj.innerHTML = prefix + current.toLocaleString() + suffix;
+                
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                } else {
+                    obj.innerHTML = prefix + end.toLocaleString() + suffix;
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        function toggleTheme() {
+            isDark = !isDark;
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function toggleSidebar() {
+            sidebarOpen = !sidebarOpen;
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            
+            if (sidebarOpen) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('opacity-0');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+        }
+
+        function getProgressBarHtml(used, total, isLoad = false) {
+            const percent = Math.min(Math.round((used / total) * 100), 100);
+            let color = 'bg-gradient-to-r from-green-400 to-green-500';
+            let shadow = 'shadow-[0_0_10px_rgba(34,197,94,0.4)]';
+            if (percent > 75) {
+                color = 'bg-gradient-to-r from-yellow-400 to-yellow-500';
+                shadow = 'shadow-[0_0_10px_rgba(234,179,8,0.4)]';
+            }
+            if (percent > 90) {
+                color = 'bg-gradient-to-r from-red-400 to-red-500';
+                shadow = 'shadow-[0_0_10px_rgba(239,68,68,0.4)]';
+            }
+            
+            const labelLeft = isLoad ? `${used}% Load` : `${used} GB used`;
+            const labelRight = isLoad ? `100%` : `${total} GB`;
+
+            return `
+                <div class="flex justify-between text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">
+                    <span class="truncate pr-2">${labelLeft}</span>
+                    <span class="shrink-0">${labelRight}</span>
+                </div>
+                <div class="w-full bg-gray-100 dark:bg-gray-700/50 rounded-full h-2 overflow-hidden shadow-inner">
+                    <div class="progress-fill ${color} ${shadow} h-2 rounded-full" style="width: 0%" data-target="${percent}%"></div>
+                </div>
+            `;
+        }
+
+        // --- Views Rendering ---
+        function renderDashboard() {
+            const chartBars = Array.from({ length: 30 }, () => Math.floor(Math.random() * 80) + 20);
+            let chartHtml = '';
+            chartBars.forEach((height, i) => {
+                const delay = i * 15; 
+                chartHtml += `
+                    <div class="flex-1 flex flex-col justify-end group px-0.5 sm:px-1 relative">
+                        <div class="absolute -top-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 group-hover:-translate-y-2 transition-all duration-300 text-[10px] bg-gray-800 text-white font-medium px-2 py-1 rounded shadow-lg pointer-events-none z-10 whitespace-nowrap">
+                            ${height} TB
+                        </div>
+                        <div class="chart-bar w-full bg-indigo-100 dark:bg-indigo-500/20 group-hover:bg-indigo-500 dark:group-hover:bg-indigo-400 rounded-t-md relative cursor-pointer" 
+                             style="height: 0%; transition-delay: ${delay}ms" 
+                             data-target="${height}%">
+                        </div>
+                    </div>
+                `;
+            });
+
+            return `
+                <div class="space-y-6">
+                    <!-- Stat Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+                        <!-- Card 1 -->
+                        <div class="animate-enter delay-100 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl p-5 sm:p-6 shadow-sm border border-white dark:border-gray-700/50 transition-all hover:shadow-lg group flex flex-col justify-between">
+                            <div class="flex justify-between items-start gap-4">
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Active Users</p>
+                                    <h3 class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white mt-1 tracking-tight truncate" id="counter-users">0</h3>
+                                </div>
+                                <div class="shrink-0 p-3 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/40 dark:to-blue-800/40 rounded-xl shadow-inner group-hover:scale-105 transition-transform">
+                                    <i data-lucide="users" class="w-6 h-6 text-blue-600 dark:text-blue-400"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-center text-sm font-medium bg-blue-50/50 dark:bg-gray-700/30 w-max px-2.5 py-1 rounded-md">
+                                <i data-lucide="trending-up" class="w-4 h-4 text-blue-500 mr-1.5"></i>
+                                <span class="text-blue-600 dark:text-blue-400">+12.5%</span>
+                                <span class="text-gray-400 ml-2 font-normal text-xs hidden sm:inline">this week</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Card 2 -->
+                        <div class="animate-enter delay-200 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl p-5 sm:p-6 shadow-sm border border-white dark:border-gray-700/50 transition-all hover:shadow-lg group flex flex-col justify-between">
+                            <div class="flex justify-between items-start gap-4">
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Total Traffic</p>
+                                    <h3 class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white mt-1 tracking-tight truncate" id="counter-traffic">0</h3>
+                                </div>
+                                <div class="shrink-0 p-3 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/40 dark:to-purple-800/40 rounded-xl shadow-inner group-hover:scale-105 transition-transform">
+                                    <i data-lucide="activity" class="w-6 h-6 text-purple-600 dark:text-purple-400"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-center text-sm font-medium bg-purple-50/50 dark:bg-gray-700/30 w-max px-2.5 py-1 rounded-md">
+                                <i data-lucide="trending-up" class="w-4 h-4 text-purple-500 mr-1.5"></i>
+                                <span class="text-purple-600 dark:text-purple-400">+5.4%</span>
+                                <span class="text-gray-400 ml-2 font-normal text-xs hidden sm:inline">this month</span>
+                            </div>
+                        </div>
+
+                        <!-- Card 3 -->
+                        <div class="animate-enter delay-300 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl p-5 sm:p-6 shadow-sm border border-white dark:border-gray-700/50 transition-all hover:shadow-lg group flex flex-col justify-between">
+                            <div class="flex justify-between items-start gap-4">
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Monthly Revenue</p>
+                                    <h3 class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white mt-1 tracking-tight truncate" id="counter-revenue">0</h3>
+                                </div>
+                                <div class="shrink-0 p-3 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/40 dark:to-emerald-800/40 rounded-xl shadow-inner group-hover:scale-105 transition-transform">
+                                    <i data-lucide="dollar-sign" class="w-6 h-6 text-emerald-600 dark:text-emerald-400"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-center text-sm font-medium bg-emerald-50/50 dark:bg-gray-700/30 w-max px-2.5 py-1 rounded-md">
+                                <i data-lucide="trending-up" class="w-4 h-4 text-emerald-500 mr-1.5"></i>
+                                <span class="text-emerald-600 dark:text-emerald-400">+18%</span>
+                                <span class="text-gray-400 ml-2 font-normal text-xs hidden sm:inline">vs last month</span>
+                            </div>
+                        </div>
+
+                        <!-- Card 4 -->
+                        <div class="animate-enter delay-400 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl p-5 sm:p-6 shadow-sm border border-white dark:border-gray-700/50 transition-all hover:shadow-lg group flex flex-col justify-between">
+                            <div class="flex justify-between items-start gap-4">
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Server Health</p>
+                                    <h3 class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white mt-1 tracking-tight truncate">99.8%</h3>
+                                </div>
+                                <div class="shrink-0 p-3 bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/40 dark:to-indigo-800/40 rounded-xl shadow-inner group-hover:scale-105 transition-transform">
+                                    <i data-lucide="server" class="w-6 h-6 text-indigo-600 dark:text-indigo-400"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-center text-sm font-medium bg-indigo-50/50 dark:bg-gray-700/30 w-max px-2.5 py-1 rounded-md">
+                                <span class="flex h-2 w-2 relative mr-2 shrink-0">
+                                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                                  <span class="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
+                                </span>
+                                <span class="text-indigo-600 dark:text-indigo-400 truncate">All nodes online</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart Section -->
+                    <div class="animate-enter delay-500 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl p-5 sm:p-6 shadow-sm border border-white dark:border-gray-700/50 relative overflow-hidden">
+                        <div class="absolute -right-10 -top-10 w-40 h-40 bg-indigo-50 dark:bg-indigo-900/20 rounded-full blur-2xl pointer-events-none"></div>
+                        
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 relative z-10">
+                            <div>
+                                <h2 class="text-xl font-bold text-gray-800 dark:text-white">Bandwidth Consumption</h2>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Network traffic over the last 30 days</p>
+                            </div>
+                            <button class="flex items-center gap-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl text-sm font-medium px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors shrink-0 w-full sm:w-auto justify-center">
+                                <i data-lucide="calendar" class="w-4 h-4"></i>
+                                Last 30 Days
+                                <i data-lucide="chevron-down" class="w-4 h-4 ml-1 text-gray-400"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="h-48 sm:h-64 flex items-end w-full relative z-10 border-b border-gray-100 dark:border-gray-700/50 pb-2">
+                            ${chartHtml}
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-400 mt-3 relative z-10 font-medium">
+                            <span>May 1</span>
+                            <span>May 15</span>
+                            <span>May 30</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderCustomers() {
+            let rowsHtml = '';
+            customersData.forEach((user, index) => {
+                let statusClass = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800';
+                if(user.status === 'Expired') statusClass = 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600';
+                if(user.status === 'Suspended') statusClass = 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400 border border-red-200 dark:border-red-800';
+
+                const delayClass = `delay-${(index + 2) * 100}`;
+
+                rowsHtml += `
+                    <tr class="animate-enter ${delayClass} hover:bg-indigo-50/50 dark:hover:bg-indigo-900/10 transition-colors border-b border-gray-100 dark:border-gray-700/50 last:border-0 group cursor-pointer">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-100 to-purple-100 dark:from-indigo-900/50 dark:to-purple-900/50 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-bold text-sm shadow-sm group-hover:scale-105 transition-transform shrink-0">
+                                    ${user.name.charAt(0)}
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-gray-800 dark:text-gray-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">${user.name}</p>
+                                    <p class="text-xs text-gray-500 font-medium mt-0.5 truncate">${user.email}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-600 dark:text-gray-300">
+                            <span class="bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-lg">${user.plan}</span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${statusClass}">${user.status}</span>
+                        </td>
+                        <td class="px-6 py-4 w-64 lg:w-80">
+                            ${getProgressBarHtml(user.used, user.total)}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                            <button class="p-2 rounded-lg text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all opacity-0 group-hover:opacity-100 focus:opacity-100">
+                                <i data-lucide="more-horizontal" class="w-5 h-5"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            return `
+                <div class="space-y-6">
+                    <div class="animate-enter delay-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl p-5 sm:p-6 rounded-2xl border border-white dark:border-gray-700/50 shadow-sm">
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800 dark:text-white">Customer Database</h2>
+                            <p class="text-sm text-gray-500 mt-1">Manage users, subscriptions, and data limits.</p>
+                        </div>
+                        <button class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-medium transition-all shadow-lg hover:shadow-indigo-500/30 hover:-translate-y-0.5 flex items-center gap-2 shrink-0">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Add User
+                        </button>
+                    </div>
+
+                    <div class="animate-enter delay-200 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl shadow-sm border border-white dark:border-gray-700/50 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-left">
+                                <thead class="bg-gray-50/80 dark:bg-gray-800/50 text-gray-500 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold border-b border-gray-100 dark:border-gray-700/50">
+                                    <tr>
+                                        <th class="px-6 py-5">Profile</th>
+                                        <th class="px-6 py-5">Subscription</th>
+                                        <th class="px-6 py-5">Status</th>
+                                        <th class="px-6 py-5">Usage Quota</th>
+                                        <th class="px-6 py-5 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rowsHtml}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderServers() {
+            let cardsHtml = '';
+            serversData.forEach((server, index) => {
+                let statusColor = 'bg-emerald-50/50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800/30 hover:border-emerald-400';
+                let iconHtml = '<div class="p-2 bg-emerald-100 dark:bg-emerald-900/40 rounded-full text-emerald-600 dark:text-emerald-400 shrink-0"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>';
+                
+                if (server.load > 75) {
+                    statusColor = 'bg-yellow-50/50 dark:bg-yellow-900/10 border-yellow-200 dark:border-yellow-800/30 hover:border-yellow-400';
+                    iconHtml = '<div class="p-2 bg-yellow-100 dark:bg-yellow-900/40 rounded-full text-yellow-600 dark:text-yellow-400 shrink-0"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>';
+                }
+                if (server.load > 90) {
+                    statusColor = 'bg-red-50/50 dark:bg-red-900/10 border-red-200 dark:border-red-800/30 hover:border-red-400';
+                    iconHtml = '<div class="p-2 bg-red-100 dark:bg-red-900/40 rounded-full text-red-600 dark:text-red-400 animate-pulse shrink-0"><i data-lucide="alert-circle" class="w-5 h-5"></i></div>';
+                }
+
+                const delayClass = `delay-${(index % 3 + 1) * 100}`;
+
+                cardsHtml += `
+                    <div class="animate-enter ${delayClass} bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl p-5 sm:p-6 border-2 transition-all duration-300 ${statusColor} hover:shadow-xl hover:-translate-y-1 group flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-6 gap-2">
+                                <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+                                    <span class="text-3xl sm:text-4xl filter drop-shadow-sm group-hover:scale-110 transition-transform shrink-0">${server.flag}</span>
+                                    <div class="min-w-0">
+                                        <h3 class="font-bold text-gray-800 dark:text-white text-base sm:text-lg truncate">${server.name}</h3>
+                                        <p class="text-xs font-mono text-gray-500 bg-gray-100 dark:bg-gray-700/50 inline-block px-2 py-0.5 rounded mt-1 truncate max-w-full">${server.ip}</p>
+                                    </div>
+                                </div>
+                                ${iconHtml}
+                            </div>
+                            
+                            <div class="space-y-4">
+                                ${getProgressBarHtml(server.load, 100, true)}
+                                
+                                <div class="grid grid-cols-2 gap-3 sm:gap-4 pt-4 border-t border-gray-100 dark:border-gray-700/50 text-sm">
+                                    <div class="bg-gray-50 dark:bg-gray-700/30 p-2 sm:p-3 rounded-xl text-center truncate">
+                                        <p class="text-xs text-gray-500 mb-1">Uptime</p>
+                                        <p class="font-semibold text-gray-800 dark:text-gray-200">${server.uptime}</p>
+                                    </div>
+                                    <div class="bg-gray-50 dark:bg-gray-700/30 p-2 sm:p-3 rounded-xl text-center truncate">
+                                        <p class="text-xs text-gray-500 mb-1">Protocol</p>
+                                        <p class="font-semibold text-gray-800 dark:text-gray-200">${server.protocol}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 flex gap-3 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300 lg:translate-y-2 lg:group-hover:translate-y-0">
+                            <button class="flex-1 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-600 py-2 rounded-xl text-sm font-semibold hover:bg-gray-50 dark:hover:bg-gray-600 hover:shadow-sm transition-all truncate">Config</button>
+                            <button class="flex-1 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/50 py-2 rounded-xl text-sm font-semibold hover:bg-indigo-100 dark:hover:bg-indigo-800/50 hover:shadow-sm transition-all truncate">Restart</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            return `
+                <div class="space-y-6">
+                    <div class="animate-enter delay-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl p-5 sm:p-6 rounded-2xl border border-white dark:border-gray-700/50 shadow-sm">
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800 dark:text-white">Infrastructure Map</h2>
+                            <p class="text-sm text-gray-500 mt-1">Real-time status of your global VPN nodes.</p>
+                        </div>
+                        <button class="flex items-center gap-2 bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-medium shadow-lg hover:shadow-indigo-500/30 hover:bg-indigo-700 transition-all hover:-translate-y-0.5 shrink-0">
+                            <i data-lucide="globe-2" class="w-4 h-4"></i> Deploy Node
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 pb-10">
+                        ${cardsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderReferrals() {
+            let rowsHtml = '';
+            referralsData.forEach((ref, index) => {
+                let statusClass = ref.status === 'Paid' 
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' 
+                    : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800';
+
+                const delayClass = `delay-${(index + 4) * 100}`;
+
+                rowsHtml += `
+                    <tr class="animate-enter ${delayClass} hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors border-b border-gray-100 dark:border-gray-700/50 last:border-0 group">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-pink-500 to-orange-400 text-white flex items-center justify-center font-bold text-xs shadow-md group-hover:rotate-12 transition-transform shrink-0">
+                                    ${ref.name.charAt(0)}
+                                </div>
+                                <span class="font-semibold text-gray-800 dark:text-gray-200 truncate">${ref.name}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="font-mono text-xs text-indigo-600 dark:text-indigo-400 font-bold bg-indigo-50 dark:bg-indigo-900/30 px-3 py-1.5 rounded-lg border border-indigo-100 dark:border-indigo-800/50 flex items-center w-max cursor-copy hover:bg-indigo-100 transition-colors" onclick="alert('Copied!')" title="Click to copy">
+                                <i data-lucide="copy" class="w-3 h-3 mr-2"></i> ${ref.code}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-600 dark:text-gray-300">
+                            <div class="flex items-center">
+                                <i data-lucide="users" class="w-4 h-4 mr-2 text-gray-400"></i>
+                                ${ref.invites}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-purple-500">
+                            +${ref.reward}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                             <span class="px-3 py-1 rounded-full text-xs font-semibold shadow-sm ${statusClass}">${ref.status}</span>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            return `
+                <div class="space-y-6">
+                    <!-- Top Animated Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-8">
+                        <div class="animate-enter delay-100 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 rounded-3xl p-5 sm:p-6 text-white shadow-xl shadow-purple-500/20 relative overflow-hidden group hover:-translate-y-1 transition-transform duration-300">
+                            <div class="absolute -right-4 -top-4 w-32 h-32 bg-white/10 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-700"></div>
+                            <i data-lucide="gift" class="w-24 h-24 absolute -right-4 -bottom-4 opacity-20 group-hover:scale-110 group-hover:-rotate-12 transition-transform duration-500"></i>
+                            <h3 class="text-sm font-medium text-white/80 relative z-10">Total Codes Issued</h3>
+                            <p class="text-3xl sm:text-4xl font-bold mt-2 relative z-10 truncate" id="counter-codes">0</p>
+                        </div>
+                        
+                        <div class="animate-enter delay-200 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl p-5 sm:p-6 shadow-sm border border-white dark:border-gray-700/50 hover:shadow-lg transition-all hover:-translate-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Successful Invites</h3>
+                                <div class="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg shrink-0"><i data-lucide="users-plus" class="w-5 h-5 text-blue-500"></i></div>
+                            </div>
+                            <p class="text-2xl sm:text-3xl font-bold mt-4 text-gray-800 dark:text-white truncate" id="counter-invites">0</p>
+                        </div>
+                        
+                        <div class="animate-enter delay-300 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl p-5 sm:p-6 shadow-sm border border-white dark:border-gray-700/50 hover:shadow-lg transition-all hover:-translate-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Total Rewarded</h3>
+                                <div class="p-2 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg shrink-0"><i data-lucide="database" class="w-5 h-5 text-emerald-500"></i></div>
+                            </div>
+                            <div class="flex items-end gap-2 mt-4 min-w-0">
+                                <p class="text-2xl sm:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-500 truncate" id="counter-reward">0</p>
+                                <span class="text-gray-500 font-bold mb-1 shrink-0">GB</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="animate-enter delay-400 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-2xl shadow-sm border border-white dark:border-gray-700/50 overflow-hidden">
+                        <div class="p-5 sm:p-6 border-b border-gray-100 dark:border-gray-700/50 flex justify-between items-center">
+                            <h3 class="font-bold text-lg text-gray-800 dark:text-white flex items-center gap-2 truncate">
+                                <i data-lucide="trophy" class="w-5 h-5 text-yellow-500 shrink-0"></i> Top Referrers
+                            </h3>
+                            <button class="text-sm text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 font-medium shrink-0">View All</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-left">
+                                <thead class="bg-gray-50/80 dark:bg-gray-800/50 text-gray-500 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold">
+                                    <tr>
+                                        <th class="px-6 py-4">Partner</th>
+                                        <th class="px-6 py-4">Promo Code</th>
+                                        <th class="px-6 py-4">Conversions</th>
+                                        <th class="px-6 py-4">Earned</th>
+                                        <th class="px-6 py-4">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rowsHtml}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Core Logic ---
+        function triggerPostRenderAnimations(tabId) {
+            // Trigger progress bar animations (used in Customers & Servers)
+            setTimeout(() => {
+                const progressBars = document.querySelectorAll('.progress-fill');
+                progressBars.forEach(bar => { bar.style.width = bar.getAttribute('data-target'); });
+            }, 100);
+
+            if (tabId === 'dashboard') {
+                animateCounter('counter-users', 0, 12450, 1500);
+                animateCounter('counter-traffic', 0, 45, 1500, '', '.2 TB');
+                animateCounter('counter-revenue', 0, 24500, 1500, '$');
+
+                setTimeout(() => {
+                    const chartBars = document.querySelectorAll('.chart-bar');
+                    chartBars.forEach(bar => { bar.style.height = bar.getAttribute('data-target'); });
+                }, 100);
+            } else if (tabId === 'referrals') {
+                animateCounter('counter-codes', 0, 1284, 1500);
+                animateCounter('counter-invites', 0, 3450, 1500);
+                animateCounter('counter-reward', 0, 8200, 1500);
+            }
+        }
+
+        function switchTab(tabId) {
+            currentTab = tabId;
+            
+            if(window.innerWidth < 1024 && sidebarOpen) {
+                toggleSidebar();
+            }
+
+            // Update Nav styling
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = 'nav-btn group w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 hover:text-gray-900 dark:hover:text-white';
+                const gradient = btn.querySelector('.absolute.inset-0');
+                if(gradient) gradient.remove();
+            });
+            
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            activeBtn.className = 'nav-btn group w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shadow-sm relative overflow-hidden';
+            
+            if(!activeBtn.querySelector('.absolute.inset-0')) {
+                 activeBtn.insertAdjacentHTML('afterbegin', '<div class="absolute inset-0 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 transform translate-x-full group-hover:translate-x-0 transition-transform duration-300"></div>');
+            }
+
+            // Update Title
+            const titles = {
+                'dashboard': { title: 'Dashboard Overview', sub: "Welcome back, here's what's happening today." },
+                'customers': { title: 'User Management', sub: 'Monitor bandwidth and active subscriptions.' },
+                'servers': { title: 'Global Network', sub: 'Check health and load of your VPN nodes.' },
+                'referrals': { title: 'Affiliate Program', sub: 'Track partners and reward distributions.' }
+            };
+            
+            const titleEl = document.getElementById('page-title');
+            const subTitleEl = document.getElementById('page-subtitle');
+            
+            titleEl.style.opacity = '0';
+            if(subTitleEl) subTitleEl.style.opacity = '0';
+            
+            setTimeout(() => {
+                titleEl.innerText = titles[tabId].title;
+                if(subTitleEl) subTitleEl.innerText = titles[tabId].sub;
+                titleEl.style.opacity = '1';
+                if(subTitleEl) subTitleEl.style.opacity = '1';
+            }, 150);
+
+            // Render Tab Content
+            const contentDiv = document.getElementById('main-content');
+            contentDiv.innerHTML = ''; 
+
+            setTimeout(() => {
+                if (tabId === 'dashboard') contentDiv.innerHTML = renderDashboard();
+                else if (tabId === 'customers') contentDiv.innerHTML = renderCustomers();
+                else if (tabId === 'servers') contentDiv.innerHTML = renderServers();
+                else if (tabId === 'referrals') contentDiv.innerHTML = renderReferrals();
+
+                lucide.createIcons();
+                triggerPostRenderAnimations(tabId);
+            }, 50);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                isDark = true;
+                document.documentElement.classList.add('dark');
+            }
+            switchTab('dashboard');
+        });
+
+    </script>
+</body>
+</html>
+
+
+
